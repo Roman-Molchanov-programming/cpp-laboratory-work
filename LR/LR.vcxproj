@@ -21,6 +21,7 @@
   <ItemGroup>
     <ClCompile Include="src\Carriage.cpp" />
     <ClCompile Include="src\CompartmentCarriage.cpp" />
+    <ClCompile Include="src\Exceptions.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\PlatskartCarriage.cpp" />
     <ClCompile Include="src\PassengerCarriage.cpp" />
@@ -31,6 +32,7 @@
     <ClInclude Include="headers\Carriage.h" />
     <ClInclude Include="headers\Collection.h" />
     <ClInclude Include="headers\CompartmentCarriage.h" />
+    <ClInclude Include="headers\Exceptions.h" />
     <ClInclude Include="headers\PlatskartCarriage.h" />
     <ClInclude Include="headers\PassengerCarriage.h" />
     <ClInclude Include="headers\SeatingCarriage.h" />

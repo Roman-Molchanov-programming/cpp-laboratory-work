@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Exceptions.h"
 #include <algorithm>
 #include <cstddef>
 #include <initializer_list>

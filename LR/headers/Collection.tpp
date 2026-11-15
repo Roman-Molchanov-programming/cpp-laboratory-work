@@ -37,23 +37,29 @@ template <typename T> template <typename Pred> std::size_t Collection<T>::remove
 
 template <typename T> T &Collection<T>::at(std::size_t index) {
     if (index >= items.size()) {
-        throw std::out_of_range("Collection: индекс вне диапазона");
+        throw IndexOutOfRangeException("Collection: индекс вне диапазона при вызове at()");
     }
     return items[index];
 }
 
 template <typename T> const T &Collection<T>::at(std::size_t index) const {
     if (index >= items.size()) {
-        throw std::out_of_range("Collection: индекс вне диапазона");
+        throw IndexOutOfRangeException("Collection: индекс вне диапазона при вызове at()");
     }
     return items[index];
 }
 
 template <typename T> T &Collection<T>::operator[](std::size_t index) {
+    if (index >= items.size()) {
+        throw IndexOutOfRangeException("Collection: индекс вне диапазона при вызове operator[]");
+    }
     return items[index];
 }
 
 template <typename T> const T &Collection<T>::operator[](std::size_t index) const {
+    if (index >= items.size()) {
+        throw IndexOutOfRangeException("Collection: индекс вне диапазона при вызове operator[]");
+    }
     return items[index];
 }
 

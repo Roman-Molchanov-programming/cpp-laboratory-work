@@ -2,6 +2,7 @@
 
 #include "Carriage.h"
 #include "Collection.h"
+#include "Exceptions.h"
 #include <compare>
 #include <iostream>
 #include <memory>

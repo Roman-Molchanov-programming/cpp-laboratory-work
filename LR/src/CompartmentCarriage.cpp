@@ -2,7 +2,7 @@
 
 using namespace std;
 
-CompartmentCarriage::CompartmentCarriage() : PassengerCarriage("Купе", 0, 18, 18) {
+CompartmentCarriage::CompartmentCarriage() : PassengerCarriage("Купе", 1, 18, 18) {
 }
 
 CompartmentCarriage::CompartmentCarriage(int carriageNumber)

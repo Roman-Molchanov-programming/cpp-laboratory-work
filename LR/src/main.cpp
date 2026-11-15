@@ -1,4 +1,5 @@
 #include "../headers/CompartmentCarriage.h"
+#include "../headers/Exceptions.h"
 #include "../headers/PlatskartCarriage.h"
 #include "../headers/SeatingCarriage.h"
 #include "../headers/Train.h"
@@ -22,7 +23,8 @@ static void printMenu() {
     cout << "8. Удалить поезд из системы" << endl;
     cout << "9. Сравнить поезда по загрузке и вместимости" << endl;
     cout << "10. Демонстрация работы шаблонного класса Collection<T>" << endl;
-    cout << "11. Найти вагон в поезде по предикату" << endl;
+    cout << "11. Найти ПЕРВЫЙ вагон в поезде (findIf)" << endl;
+    cout << "12. Найти ВСЕ вагоны в поезде (filter)" << endl;
     cout << "0. Выход" << endl;
     cout << "===========================" << endl;
     cout << "Выберите пункт меню: ";
@@ -85,9 +87,8 @@ static void handleEditTrain(vector<shared_ptr<Train>> &trains) {
 
     int newMax = 0;
     cout << "Введите новый лимит вагонов: ";
-    while (!(cin >> newMax) || newMax < trains[idx - 1]->getCurrentCarriageCount()) {
-        cout << "Ошибка! Лимит не может быть меньше текущего числа вагонов ("
-             << trains[idx - 1]->getCurrentCarriageCount() << "): ";
+    while (!(cin >> newMax)) {
+        cout << "Ошибка! Введите число: ";
         cin.clear();
         cin.ignore(10000, '\n');
     }
@@ -181,6 +182,7 @@ static void handleAddCarriage(vector<shared_ptr<Train>> &trains) {
     }
 
     *trains[trainIndex - 1] += newCarriage;
+    cout << "Вагон успешно добавлен в поезд!" << endl;
 }
 
 static void handleAddTrain(vector<shared_ptr<Train>> &trains) {
@@ -224,8 +226,6 @@ static void handleDeleteCarriage(vector<shared_ptr<Train>> &trains) {
 
     if (removedCount > 0) {
         cout << "Вагон №" << carNum << " успешно удален!" << endl;
-    } else {
-        cout << "Вагон с номером " << carNum << " не найден в этом поезде!" << endl;
     }
 }
 
@@ -302,7 +302,7 @@ static void handleDemonstrateTemplates(const vector<shared_ptr<Train>> &trains) 
     cout << endl;
 }
 
-static void handleFindCarriage(const vector<shared_ptr<Train>> &trains) {
+static void handleFindFirstCarriage(const vector<shared_ptr<Train>> &trains) {
     if (trains.empty()) {
         cout << endl << "Список поездов пуст." << endl;
         return;
@@ -317,7 +317,7 @@ static void handleFindCarriage(const vector<shared_ptr<Train>> &trains) {
         return;
     }
 
-    cout << "\nПо какому критерию искать вагон?\n"
+    cout << "\nПо какому критерию искать ПЕРВЫЙ вагон?\n"
          << "1. По номеру вагона\n"
          << "2. По типу вагона (подстрока)\n"
          << "3. По категории комфорта (подстрока)\n"
@@ -373,9 +373,71 @@ static void handleFindCarriage(const vector<shared_ptr<Train>> &trains) {
     }
 
     if (found) {
-        cout << "\n✅ Найден вагон:\n" << **found << endl;
+        cout << "\n✅ Найден ПЕРВЫЙ вагон:\n" << **found << endl;
     } else {
         cout << "\n❌ Вагон, удовлетворяющий условию, не найден." << endl;
+    }
+}
+
+static void handleFindAllCarriages(const vector<shared_ptr<Train>> &trains) {
+    if (trains.empty()) {
+        cout << endl << "Список поездов пуст." << endl;
+        return;
+    }
+
+    cout << endl << "Выберите номер поезда (от 1 до " << trains.size() << "): ";
+    size_t tIdx = 0;
+    if (!(cin >> tIdx) || tIdx < 1 || tIdx > trains.size()) {
+        cout << "Некорректный номер поезда!" << endl;
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return;
+    }
+
+    cout << "\nПо какому критерию искать ВСЕ вагоны?\n"
+         << "1. По типу вагона (подстрока)\n"
+         << "2. По категории комфорта (подстрока)\n"
+         << "Ваш выбор: ";
+
+    int criterion = 0;
+    if (!(cin >> criterion)) {
+        cout << "Некорректный ввод!" << endl;
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return;
+    }
+
+    const auto &train = trains[tIdx - 1];
+    Collection<shared_ptr<Carriage>> result;
+
+    if (criterion == 1) {
+        string sub;
+        cout << "Введите подстроку типа: ";
+        cin >> sub;
+        result = filter(train->getCarriages(), [sub](const shared_ptr<Carriage> &c) {
+            return c && c->getType().find(sub) != string::npos;
+        });
+
+    } else if (criterion == 2) {
+        string sub;
+        cout << "Введите подстроку категории: ";
+        cin >> sub;
+        result = filter(train->getCarriages(), [sub](const shared_ptr<Carriage> &c) {
+            return c && c->getComfortCategory().find(sub) != string::npos;
+        });
+
+    } else {
+        cout << "Неизвестный критерий." << endl;
+        return;
+    }
+
+    if (result.empty()) {
+        cout << "\n❌ Вагоны, удовлетворяющие условию, не найдены." << endl;
+    } else {
+        cout << "\n✅ Найдено вагонов: " << result.size() << endl;
+        for (const auto &c : result) {
+            cout << *c << endl;
+        }
     }
 }
 
@@ -408,46 +470,72 @@ int main() {
             continue;
         }
 
-        switch (choice) {
-        case 1:
-            handlePrintAll(trains);
-            break;
-        case 2:
-            handlePrintCarriages(trains);
-            break;
-        case 3:
-            handleEditTrain(trains);
-            break;
-        case 4:
-            handleEditCarriage(trains);
-            break;
-        case 5:
-            handleAddCarriage(trains);
-            break;
-        case 6:
-            handleAddTrain(trains);
-            break;
-        case 7:
-            handleDeleteCarriage(trains);
-            break;
-        case 8:
-            handleDeleteTrain(trains);
-            break;
-        case 9:
-            handleCompareTrains(trains);
-            break;
-        case 10:
-            handleDemonstrateTemplates(trains);
-            break;
-        case 11:
-            handleFindCarriage(trains);
-            break;
-        case 0:
-            cout << endl << "Завершение работы программы." << endl;
-            break;
-        default:
-            cout << endl << "Неверный пункт меню, попробуйте снова!" << endl;
-            break;
+        try {
+            switch (choice) {
+            case 1:
+                handlePrintAll(trains);
+                break;
+            case 2:
+                handlePrintCarriages(trains);
+                break;
+            case 3:
+                handleEditTrain(trains);
+                break;
+            case 4:
+                handleEditCarriage(trains);
+                break;
+            case 5:
+                handleAddCarriage(trains);
+                break;
+            case 6:
+                handleAddTrain(trains);
+                break;
+            case 7:
+                handleDeleteCarriage(trains);
+                break;
+            case 8:
+                handleDeleteTrain(trains);
+                break;
+            case 9:
+                handleCompareTrains(trains);
+                break;
+            case 10:
+                handleDemonstrateTemplates(trains);
+                break;
+            case 11:
+                handleFindFirstCarriage(trains);
+                break;
+            case 12:
+                handleFindAllCarriages(trains);
+                break;
+            case 0:
+                cout << endl << "Завершение работы программы." << endl;
+                break;
+            default:
+                cout << endl << "Неверный пункт меню, попробуйте снова!" << endl;
+                break;
+            }
+        } catch (const InvalidDataException &e) {
+            cout << "\n[!] Ошибка данных: " << e.what() << endl;
+            cout << "Возврат в главное меню..." << endl;
+        } catch (const ObjectNotFoundException &e) {
+            cout << "\n[!] Объект не найден: " << e.what() << endl;
+            cout << "Возврат в главное меню..." << endl;
+        } catch (const DuplicateIdException &e) {
+            cout << "\n[!] Дубликат идентификатора: " << e.what() << endl;
+            cout << "Возврат в главное меню..." << endl;
+        } catch (const LimitExceededException &e) {
+            cout << "\n[!] Нарушение ограничения: " << e.what() << endl;
+            cout << "Возврат в главное меню..." << endl;
+        } catch (const InvalidOperationException &e) {
+            cout << "\n[!] Недопустимая операция: " << e.what() << endl;
+            cout << "Возврат в главное меню..." << endl;
+        } catch (const IndexOutOfRangeException &e) {
+            cout << "\n[!] Выход за пределы диапазона: " << e.what() << endl;
+            cout << "Возврат в главное меню..." << endl;
+        } catch (const std::exception &e) {
+            cout << "\n[!] Непредвиденная ошибка: " << e.what() << endl;
+            cout << "Возврат в главное меню..." << endl;
         }
     } while (choice != 0);
 
