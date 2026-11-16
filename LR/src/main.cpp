@@ -1,7 +1,4 @@
 #include "../headers/CompartmentCarriage.h"
-#include "../headers/PlatskartCarriage.h"
-#include "../headers/SeatingCarriage.h"
-#include "../headers/Train.h"
 #include "../headers/Exceptions/BaseException.h"
 #include "../headers/Exceptions/DuplicateIdException.h"
 #include "../headers/Exceptions/IndexOutOfRangeException.h"
@@ -9,6 +6,9 @@
 #include "../headers/Exceptions/InvalidOperationException.h"
 #include "../headers/Exceptions/LimitExceededException.h"
 #include "../headers/Exceptions/ObjectNotFoundException.h"
+#include "../headers/PlatskartCarriage.h"
+#include "../headers/SeatingCarriage.h"
+#include "../headers/Train.h"
 #include <Windows.h>
 #include <iostream>
 #include <memory>
@@ -522,23 +522,23 @@ int main() {
                 cout << endl << "Неверный пункт меню, попробуйте снова!" << endl;
                 break;
             }
-        } catch (const InvalidDataException &e) {
-            cout << "\n[!] Ошибка данных: " << e.what() << endl;
-            cout << "Возврат в главное меню..." << endl;
-        } catch (const ObjectNotFoundException &e) {
-            cout << "\n[!] Объект не найден: " << e.what() << endl;
-            cout << "Возврат в главное меню..." << endl;
-        } catch (const DuplicateIdException &e) {
-            cout << "\n[!] Дубликат идентификатора: " << e.what() << endl;
-            cout << "Возврат в главное меню..." << endl;
         } catch (const LimitExceededException &e) {
             cout << "\n[!] Нарушение ограничения: " << e.what() << endl;
+            cout << "Возврат в главное меню..." << endl;
+        } catch (const IndexOutOfRangeException &e) {
+            cout << "\n[!] Выход за пределы диапазона: " << e.what() << endl;
             cout << "Возврат в главное меню..." << endl;
         } catch (const InvalidOperationException &e) {
             cout << "\n[!] Недопустимая операция: " << e.what() << endl;
             cout << "Возврат в главное меню..." << endl;
-        } catch (const IndexOutOfRangeException &e) {
-            cout << "\n[!] Выход за пределы диапазона: " << e.what() << endl;
+        } catch (const DuplicateIdException &e) {
+            cout << "\n[!] Дубликат идентификатора: " << e.what() << endl;
+            cout << "Возврат в главное меню..." << endl;
+        } catch (const ObjectNotFoundException &e) {
+            cout << "\n[!] Объект не найден: " << e.what() << endl;
+            cout << "Возврат в главное меню..." << endl;
+        } catch (const InvalidDataException &e) {
+            cout << "\n[!] Ошибка данных: " << e.what() << endl;
             cout << "Возврат в главное меню..." << endl;
         } catch (const std::exception &e) {
             cout << "\n[!] Непредвиденная ошибка: " << e.what() << endl;

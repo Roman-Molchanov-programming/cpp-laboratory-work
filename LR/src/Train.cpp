@@ -63,6 +63,7 @@ bool Train::addCarriage(const shared_ptr<Carriage> &carriage) {
     if (!carriage) {
         throw InvalidDataException("Нельзя добавить пустой вагон!");
     }
+
     if (carriages.size() >= static_cast<size_t>(maxCarriages)) {
         throw LimitExceededException("Превышен максимальный лимит вагонов в поезде!");
     }
