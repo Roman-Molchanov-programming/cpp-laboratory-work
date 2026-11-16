@@ -1,5 +1,5 @@
 #include "../headers/SeatingCarriage.h"
-#include "../headers/Exceptions.h"
+#include "../headers/Exceptions/InvalidDataException.h"
 
 using namespace std;
 

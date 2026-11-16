@@ -21,7 +21,13 @@
   <ItemGroup>
     <ClCompile Include="src\Carriage.cpp" />
     <ClCompile Include="src\CompartmentCarriage.cpp" />
-    <ClCompile Include="src\Exceptions.cpp" />
+    <ClCompile Include="src\Exceptions\BaseException.cpp" />
+    <ClCompile Include="src\Exceptions\DuplicateIdException.cpp" />
+    <ClCompile Include="src\Exceptions\IndexOutOfRangeException.cpp" />
+    <ClCompile Include="src\Exceptions\InvalidDataException.cpp" />
+    <ClCompile Include="src\Exceptions\InvalidOperationException.cpp" />
+    <ClCompile Include="src\Exceptions\LimitExceededException.cpp" />
+    <ClCompile Include="src\Exceptions\ObjectNotFoundException.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\PlatskartCarriage.cpp" />
     <ClCompile Include="src\PassengerCarriage.cpp" />
@@ -32,7 +38,13 @@
     <ClInclude Include="headers\Carriage.h" />
     <ClInclude Include="headers\Collection.h" />
     <ClInclude Include="headers\CompartmentCarriage.h" />
-    <ClInclude Include="headers\Exceptions.h" />
+    <ClInclude Include="headers\Exceptions\BaseException.h" />
+    <ClInclude Include="headers\Exceptions\DuplicateIdException.h" />
+    <ClInclude Include="headers\Exceptions\IndexOutOfRangeException.h" />
+    <ClInclude Include="headers\Exceptions\InvalidDataException.h" />
+    <ClInclude Include="headers\Exceptions\InvalidOperationException.h" />
+    <ClInclude Include="headers\Exceptions\LimitExceededException.h" />
+    <ClInclude Include="headers\Exceptions\ObjectNotFoundException.h" />
     <ClInclude Include="headers\PlatskartCarriage.h" />
     <ClInclude Include="headers\PassengerCarriage.h" />
     <ClInclude Include="headers\SeatingCarriage.h" />

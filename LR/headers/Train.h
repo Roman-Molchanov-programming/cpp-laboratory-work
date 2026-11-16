@@ -2,7 +2,11 @@
 
 #include "Carriage.h"
 #include "Collection.h"
-#include "Exceptions.h"
+#include "Exceptions/DuplicateIdException.h"
+#include "Exceptions/InvalidDataException.h"
+#include "Exceptions/InvalidOperationException.h"
+#include "Exceptions/LimitExceededException.h"
+#include "Exceptions/ObjectNotFoundException.h"
 #include <compare>
 #include <iostream>
 #include <memory>

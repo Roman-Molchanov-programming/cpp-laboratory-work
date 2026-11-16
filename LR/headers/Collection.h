@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Exceptions.h"
+#include "Exceptions/IndexOutOfRangeException.h"
 #include <algorithm>
 #include <cstddef>
 #include <initializer_list>
@@ -26,7 +26,7 @@ template <typename T> void printItem(std::ostream &os, const T &item) {
     }
 }
 
-} // namespace detail
+}
 
 template <typename T> class Collection {
   public:

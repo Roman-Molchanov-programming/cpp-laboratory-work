@@ -1,5 +1,9 @@
 #include "../headers/Train.h"
-#include "../headers/Exceptions.h"
+#include "../headers/Exceptions/DuplicateIdException.h"
+#include "../headers/Exceptions/InvalidDataException.h"
+#include "../headers/Exceptions/InvalidOperationException.h"
+#include "../headers/Exceptions/LimitExceededException.h"
+#include "../headers/Exceptions/ObjectNotFoundException.h"
 #include <algorithm>
 
 using namespace std;

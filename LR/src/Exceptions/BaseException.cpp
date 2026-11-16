@@ -1,4 +1,4 @@
-#include "../headers/Exceptions.h"
+#include "../../headers/Exceptions/BaseException.h"
 
 BaseException::BaseException(std::string msg) : message(std::move(msg)) {
 }

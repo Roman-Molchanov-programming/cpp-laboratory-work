@@ -1,8 +1,14 @@
 #include "../headers/CompartmentCarriage.h"
-#include "../headers/Exceptions.h"
 #include "../headers/PlatskartCarriage.h"
 #include "../headers/SeatingCarriage.h"
 #include "../headers/Train.h"
+#include "../headers/Exceptions/BaseException.h"
+#include "../headers/Exceptions/DuplicateIdException.h"
+#include "../headers/Exceptions/IndexOutOfRangeException.h"
+#include "../headers/Exceptions/InvalidDataException.h"
+#include "../headers/Exceptions/InvalidOperationException.h"
+#include "../headers/Exceptions/LimitExceededException.h"
+#include "../headers/Exceptions/ObjectNotFoundException.h"
 #include <Windows.h>
 #include <iostream>
 #include <memory>
