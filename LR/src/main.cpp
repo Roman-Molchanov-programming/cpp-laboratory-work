@@ -10,6 +10,7 @@
 #include "../headers/SeatingCarriage.h"
 #include "../headers/Train.h"
 #include <Windows.h>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -308,18 +309,69 @@ static void handleDemonstrateTemplates(const vector<shared_ptr<Train>> &trains) 
     cout << endl;
 }
 
+static shared_ptr<Train> selectTrain(const vector<shared_ptr<Train>> &trains,
+                                     const string &prompt) {
+    cout << endl << prompt << " (от 1 до " << trains.size() << "): ";
+    size_t idx = 0;
+    if (!(cin >> idx) || idx < 1 || idx > trains.size()) {
+        cout << "Некорректный номер поезда!" << endl;
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return nullptr;
+    }
+    return trains[idx - 1];
+}
+
+static int readIntPrompt(const string &prompt) {
+    cout << prompt;
+    int value = 0;
+    if (!(cin >> value)) {
+        cout << "Некорректный ввод!" << endl;
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return -1;
+    }
+    return value;
+}
+
+static string readStringPrompt(const string &prompt) {
+    cout << prompt;
+    string value;
+    cin >> value;
+    return value;
+}
+
+static function<bool(const shared_ptr<Carriage> &)> makeCarriagePredicate(int criterion) {
+    if (criterion == 1) {
+        int num = readIntPrompt("Введите номер вагона: ");
+        if (num < 0) {
+            return nullptr;
+        }
+        return [num](const shared_ptr<Carriage> &c) { return c && c->getNumber() == num; };
+    }
+    if (criterion == 2) {
+        string sub = readStringPrompt("Введите подстроку типа: ");
+        return [sub](const shared_ptr<Carriage> &c) {
+            return c && c->getType().find(sub) != string::npos;
+        };
+    }
+    if (criterion == 3) {
+        string sub = readStringPrompt("Введите подстроку категории: ");
+        return [sub](const shared_ptr<Carriage> &c) {
+            return c && c->getComfortCategory().find(sub) != string::npos;
+        };
+    }
+    cout << "Неизвестный критерий." << endl;
+    return nullptr;
+}
+
 static void handleFindFirstCarriage(const vector<shared_ptr<Train>> &trains) {
     if (trains.empty()) {
         cout << endl << "Список поездов пуст." << endl;
         return;
     }
-
-    cout << endl << "Выберите номер поезда (от 1 до " << trains.size() << "): ";
-    size_t tIdx = 0;
-    if (!(cin >> tIdx) || tIdx < 1 || tIdx > trains.size()) {
-        cout << "Некорректный номер поезда!" << endl;
-        cin.clear();
-        cin.ignore(10000, '\n');
+    auto train = selectTrain(trains, "Выберите номер поезда");
+    if (!train) {
         return;
     }
 
@@ -328,7 +380,6 @@ static void handleFindFirstCarriage(const vector<shared_ptr<Train>> &trains) {
          << "2. По типу вагона (подстрока)\n"
          << "3. По категории комфорта (подстрока)\n"
          << "Ваш выбор: ";
-
     int criterion = 0;
     if (!(cin >> criterion)) {
         cout << "Некорректный ввод!" << endl;
@@ -337,45 +388,17 @@ static void handleFindFirstCarriage(const vector<shared_ptr<Train>> &trains) {
         return;
     }
 
-    const auto &train = trains[tIdx - 1];
-    const shared_ptr<Carriage> *found = nullptr;
+    auto predicate = makeCarriagePredicate(criterion);
+    if (!predicate) {
+        return;
+    }
 
+    const shared_ptr<Carriage> *found = train->findCarriageIf(predicate);
     if (criterion == 1) {
-        int num = 0;
-        cout << "Введите номер вагона: ";
-        if (!(cin >> num)) {
-            cout << "Некорректный ввод!" << endl;
-            cin.clear();
-            cin.ignore(10000, '\n');
-            return;
-        }
-        found = train->findCarriageIf(
-            [num](const shared_ptr<Carriage> &c) { return c && c->getNumber() == num; });
-        auto idx = train->findCarriageIndexIf(
-            [num](const shared_ptr<Carriage> &c) { return c && c->getNumber() == num; });
+        auto idx = train->findCarriageIndexIf(predicate);
         if (idx) {
             cout << "Индекс в коллекции: " << *idx << endl;
         }
-
-    } else if (criterion == 2) {
-        string sub;
-        cout << "Введите подстроку типа: ";
-        cin >> sub;
-        found = train->findCarriageIf([sub](const shared_ptr<Carriage> &c) {
-            return c && c->getType().find(sub) != string::npos;
-        });
-
-    } else if (criterion == 3) {
-        string sub;
-        cout << "Введите подстроку категории: ";
-        cin >> sub;
-        found = train->findCarriageIf([sub](const shared_ptr<Carriage> &c) {
-            return c && c->getComfortCategory().find(sub) != string::npos;
-        });
-
-    } else {
-        cout << "Неизвестный критерий." << endl;
-        return;
     }
 
     if (found) {
@@ -390,13 +413,8 @@ static void handleFindAllCarriages(const vector<shared_ptr<Train>> &trains) {
         cout << endl << "Список поездов пуст." << endl;
         return;
     }
-
-    cout << endl << "Выберите номер поезда (от 1 до " << trains.size() << "): ";
-    size_t tIdx = 0;
-    if (!(cin >> tIdx) || tIdx < 1 || tIdx > trains.size()) {
-        cout << "Некорректный номер поезда!" << endl;
-        cin.clear();
-        cin.ignore(10000, '\n');
+    auto train = selectTrain(trains, "Выберите номер поезда");
+    if (!train) {
         return;
     }
 
@@ -404,7 +422,6 @@ static void handleFindAllCarriages(const vector<shared_ptr<Train>> &trains) {
          << "1. По типу вагона (подстрока)\n"
          << "2. По категории комфорта (подстрока)\n"
          << "Ваш выбор: ";
-
     int criterion = 0;
     if (!(cin >> criterion)) {
         cout << "Некорректный ввод!" << endl;
@@ -413,29 +430,23 @@ static void handleFindAllCarriages(const vector<shared_ptr<Train>> &trains) {
         return;
     }
 
-    const auto &train = trains[tIdx - 1];
-    Collection<shared_ptr<Carriage>> result;
-
+    function<bool(const shared_ptr<Carriage> &)> predicate;
     if (criterion == 1) {
-        string sub;
-        cout << "Введите подстроку типа: ";
-        cin >> sub;
-        result = filter(train->getCarriages(), [sub](const shared_ptr<Carriage> &c) {
+        string sub = readStringPrompt("Введите подстроку типа: ");
+        predicate = [sub](const shared_ptr<Carriage> &c) {
             return c && c->getType().find(sub) != string::npos;
-        });
-
+        };
     } else if (criterion == 2) {
-        string sub;
-        cout << "Введите подстроку категории: ";
-        cin >> sub;
-        result = filter(train->getCarriages(), [sub](const shared_ptr<Carriage> &c) {
+        string sub = readStringPrompt("Введите подстроку категории: ");
+        predicate = [sub](const shared_ptr<Carriage> &c) {
             return c && c->getComfortCategory().find(sub) != string::npos;
-        });
-
+        };
     } else {
         cout << "Неизвестный критерий." << endl;
         return;
     }
+
+    Collection<shared_ptr<Carriage>> result = filter(train->getCarriages(), predicate);
 
     if (result.empty()) {
         cout << "\n❌ Вагоны, удовлетворяющие условию, не найдены." << endl;
