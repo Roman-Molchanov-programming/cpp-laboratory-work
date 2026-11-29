@@ -5,12 +5,25 @@
 #include "../headers/Exceptions/InvalidDataException.h"
 #include "../headers/PlatskartCarriage.h"
 #include "../headers/SeatingCarriage.h"
+#include <chrono>
 #include <ctime>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <sstream>
+#include <string>
 
 using namespace std;
+
+static string sanitize(const string &input) {
+    string result = input;
+    for (char &c : result) {
+        if (c == '\n' || c == '\r') {
+            c = ' ';
+        }
+    }
+    return result;
+}
 
 void FileManager::saveToFile(const vector<shared_ptr<Train>> &trains) {
     ofstream file(DATA_FILE);
@@ -20,7 +33,7 @@ void FileManager::saveToFile(const vector<shared_ptr<Train>> &trains) {
 
     file << trains.size() << "\n";
     for (const auto &train : trains) {
-        file << train->getDriver() << "\n";
+        file << sanitize(train->getDriver()) << "\n";
         file << train->getMaxCarriages() << "\n";
         file << train->getCarriages().size() << "\n";
 
@@ -78,15 +91,20 @@ void FileManager::loadFromFile(vector<shared_ptr<Train>> &trains) {
             shared_ptr<Carriage> car;
 
             if (type == "Compartment") {
-                int lo, up;
+                int lo = 0;
+                int up = 0;
                 file >> lo >> up;
                 car = make_shared<CompartmentCarriage>(number, lo, up);
             } else if (type == "Platskart") {
-                int lo, up, slo, sup;
+                int lo = 0;
+                int up = 0;
+                int slo = 0;
+                int sup = 0;
                 file >> lo >> up >> slo >> sup;
                 car = make_shared<PlatskartCarriage>(number, lo, up, slo, sup);
             } else if (type == "Seating") {
-                int r, s;
+                int r = 0;
+                int s = 0;
                 file >> r >> s;
                 car = make_shared<SeatingCarriage>(number, r, s);
             } else {
@@ -110,15 +128,16 @@ void FileManager::logEvent(const string &message) {
         return;
     }
 
-    time_t now = time(0);
-    char buffer[80];
-    ctime_s(buffer, sizeof(buffer), &now);
-    string timeStr(buffer);
-    if (!timeStr.empty() && timeStr.back() == '\n') {
-        timeStr.pop_back();
-    }
+    auto now = chrono::system_clock::now();
+    time_t time = chrono::system_clock::to_time_t(now);
 
-    file << "[" << timeStr << "] " << message << "\n";
+    tm localTime{};
+    localtime_s(&localTime, &time);
+
+    stringstream ss;
+    ss << put_time(&localTime, "%Y-%m-%d %H:%M:%S");
+
+    file << "[" << ss.str() << "] " << sanitize(message) << "\n";
 }
 
 void FileManager::generateReport(const vector<shared_ptr<Train>> &trains) {
@@ -134,14 +153,14 @@ void FileManager::generateReport(const vector<shared_ptr<Train>> &trains) {
     int totalSeats = 0;
 
     for (size_t i = 0; i < trains.size(); ++i) {
-        file << "Поезд №" << (i + 1) << " | Машинист: " << trains[i]->getDriver() << "\n";
+        file << "Поезд №" << (i + 1) << " | Машинист: " << sanitize(trains[i]->getDriver()) << "\n";
         file << "  Лимит вагонов: " << trains[i]->getMaxCarriages() << "\n";
         file << "  Вагонов сейчас: " << trains[i]->getCarriages().size() << "\n";
 
         for (const auto &c : trains[i]->getCarriages()) {
             totalCarriages++;
             totalSeats += c->calculateTotalSeats();
-            file << "   - Вагон №" << c->getNumber() << " (" << c->getType()
+            file << "   - Вагон №" << c->getNumber() << " (" << sanitize(c->getType())
                  << "), мест: " << c->calculateTotalSeats() << "\n";
         }
         file << "\n";

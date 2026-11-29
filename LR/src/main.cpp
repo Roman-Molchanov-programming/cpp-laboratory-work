@@ -549,7 +549,7 @@ int main() {
                 string msg;
                 cin.ignore();
                 getline(cin, msg);
-                FileManager::logEvent("Пользовательская запись: " + msg);
+                FileManager::logEvent(msg);
                 cout << "Запись добавлена в журнал.\n";
                 break;
             }
