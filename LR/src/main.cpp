@@ -12,94 +12,17 @@
 #include "../headers/SeatingCarriage.h"
 #include "../headers/Train.h"
 #include <Windows.h>
-#include <functional>
+#include <algorithm>
+#include <iomanip>
 #include <iostream>
+#include <map>
 #include <memory>
-#include <optional>
+#include <numeric>
+#include <set>
 #include <string>
 #include <vector>
 
 using namespace std;
-
-namespace {
-
-void clearInputStream() {
-    cin.clear();
-    cin.ignore(10000, '\n');
-}
-
-optional<size_t> selectTrainIndex(const vector<shared_ptr<Train>> &trains, const string &prompt) {
-    if (trains.empty()) {
-        cout << "\nСписок поездов пуст.\n";
-        return nullopt;
-    }
-    cout << "\n" << prompt << " (от 1 до " << trains.size() << "): ";
-    size_t idx = 0;
-    if (!(cin >> idx) || idx < 1 || idx > trains.size()) {
-        cout << "Некорректный номер поезда!\n";
-        clearInputStream();
-        return nullopt;
-    }
-    return idx - 1;
-}
-
-optional<function<bool(const shared_ptr<Carriage> &)>>
-promptSubstringPredicate(bool includeNumberCriterion) {
-    cout << "\nПо какому критерию искать?\n";
-    if (includeNumberCriterion) {
-        cout << "1. По номеру вагона\n"
-             << "2. По типу вагона (подстрока)\n"
-             << "3. По категории комфорта (подстрока)\n";
-    } else {
-        cout << "1. По типу вагона (подстрока)\n"
-             << "2. По категории комфорта (подстрока)\n";
-    }
-    cout << "Ваш выбор: ";
-
-    int criterion = 0;
-    if (!(cin >> criterion)) {
-        cout << "Некорректный ввод!\n";
-        clearInputStream();
-        return nullopt;
-    }
-
-    if (includeNumberCriterion && criterion == 1) {
-        int num = 0;
-        cout << "Введите номер вагона: ";
-        if (!(cin >> num)) {
-            cout << "Некорректный ввод!\n";
-            clearInputStream();
-            return nullopt;
-        }
-        return [num](const shared_ptr<Carriage> &c) { return c && c->getNumber() == num; };
-    }
-
-    int textOption = includeNumberCriterion ? criterion - 1 : criterion;
-    if (textOption != 1 && textOption != 2) {
-        cout << "Неизвестный критерий.\n";
-        return nullopt;
-    }
-
-    string sub;
-    cout << (textOption == 1 ? "Введите подстроку типа: " : "Введите подстроку категории: ");
-    cin >> sub;
-
-    if (textOption == 1) {
-        return [sub](const shared_ptr<Carriage> &c) {
-            return c && c->getType().find(sub) != string::npos;
-        };
-    }
-    return [sub](const shared_ptr<Carriage> &c) {
-        return c && c->getComfortCategory().find(sub) != string::npos;
-    };
-}
-
-void logAndPrintError(const string &prefix, const exception &e) {
-    FileManager::logEvent(prefix + ": " + string(e.what()));
-    cout << "\n[!] " << prefix << ": " << e.what() << endl;
-}
-
-} // namespace
 
 static void printMenu() {
     cout << "\n========== МЕНЮ ==========\n";
@@ -110,18 +33,14 @@ static void printMenu() {
     cout << "4. Сформировать отчет\n";
     cout << "5. Создать тестовую систему\n";
     cout << "6. Вывод текущей системы\n";
+    cout << "ЛР 8:\n";
+    cout << "7. Группировка поездов по типам вагонов\n";
+    cout << "8. Топ-N поездов по вместимости\n";
+    cout << "9. Подсчет количества поездов с заданным типом вагона\n";
+    cout << "10. Мин/Макс мест в поезде\n";
+    cout << "11. Поиск уникальных типов вагонов\n";
+    cout << "12. Посчитать среднюю вместимость поездов\n";
     cout << "--------------------------\n";
-    cout << "7. Показать вагоны поезда\n";
-    cout << "8. Изменить данные поезда\n";
-    cout << "9. Изменить данные вагона\n";
-    cout << "10. Добавить вагон в поезд\n";
-    cout << "11. Добавить новый поезд\n";
-    cout << "12. Удалить вагон из поезда\n";
-    cout << "13. Удалить поезд из системы\n";
-    cout << "14. Сравнить поезда по загрузке и вместимости\n";
-    cout << "15. Демонстрация работы шаблонного класса Collection<T>\n";
-    cout << "16. Найти ПЕРВЫЙ вагон в поезде (findIf)\n";
-    cout << "17. Найти ВСЕ вагоны в поезде (filter)\n";
     cout << "0. Выход\n";
     cout << "===========================\n";
     cout << "Выберите пункт меню: ";
@@ -142,27 +61,17 @@ static string getMenuActionName(int choice) {
     case 6:
         return "Вывод текущей системы";
     case 7:
-        return "Просмотр вагонов поезда";
+        return "Группировка поездов по типам вагонов";
     case 8:
-        return "Изменение данных поезда";
+        return "Топ-N поездов по вместимости";
     case 9:
-        return "Изменение данных вагона";
+        return "Подсчет количества поездов с заданным типом вагона";
     case 10:
-        return "Добавление вагона в поезд";
+        return "Мин/Макс мест в поезде";
     case 11:
-        return "Добавление нового поезда";
+        return "Поиск уникальных типов вагонов";
     case 12:
-        return "Удаление вагона из поезда";
-    case 13:
-        return "Удаление поезда из системы";
-    case 14:
-        return "Сравнение поездов";
-    case 15:
-        return "Демонстрация Collection<T>";
-    case 16:
-        return "Поиск ПЕРВОГО вагона";
-    case 17:
-        return "Поиск ВСЕХ вагонов";
+        return "Средняя вместимость поездов";
     default:
         return "Неизвестное действие";
     }
@@ -180,11 +89,19 @@ static void handlePrintAll(const vector<shared_ptr<Train>> &trains) {
 }
 
 static void handlePrintCarriages(const vector<shared_ptr<Train>> &trains) {
-    auto idx = selectTrainIndex(trains, "Выберите номер поезда");
-    if (!idx) {
+    if (trains.empty()) {
+        cout << "\nСписок поездов пуст.\n";
         return;
     }
-    const auto &carriages = trains[*idx]->getCarriages();
+    cout << "\nВыберите номер поезда (от 1 до " << trains.size() << "): ";
+    size_t idx = 0;
+    if (!(cin >> idx) || idx < 1 || idx > trains.size()) {
+        cout << "Некорректный номер поезда!\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return;
+    }
+    const auto &carriages = trains[idx - 1]->getCarriages();
     cout << "Вагоны выбранного поезда:\n";
     if (carriages.empty()) {
         cout << "  (Вагоны отсутствуют)\n";
@@ -196,8 +113,16 @@ static void handlePrintCarriages(const vector<shared_ptr<Train>> &trains) {
 }
 
 static void handleEditTrain(vector<shared_ptr<Train>> &trains) {
-    auto idx = selectTrainIndex(trains, "Выберите номер поезда для редактирования");
-    if (!idx) {
+    if (trains.empty()) {
+        cout << "\nСписок поездов пуст.\n";
+        return;
+    }
+    cout << "\nВыберите номер поезда для редактирования (от 1 до " << trains.size() << "): ";
+    size_t idx = 0;
+    if (!(cin >> idx) || idx < 1 || idx > trains.size()) {
+        cout << "Некорректный номер поезда!\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
         return;
     }
 
@@ -205,25 +130,34 @@ static void handleEditTrain(vector<shared_ptr<Train>> &trains) {
     cout << "Введите новое ФИО машиниста: ";
     string newDriver;
     getline(cin, newDriver);
-    trains[*idx]->setDriver(newDriver);
+    trains[idx - 1]->setDriver(newDriver);
 
     int newMax = 0;
     cout << "Введите новый лимит вагонов: ";
     while (!(cin >> newMax)) {
         cout << "Ошибка! Введите число: ";
-        clearInputStream();
+        cin.clear();
+        cin.ignore(10000, '\n');
     }
-    trains[*idx]->setMaxCarriages(newMax);
+    trains[idx - 1]->setMaxCarriages(newMax);
     cout << "Данные поезда успешно обновлены!\n";
 }
 
 static void handleEditCarriage(vector<shared_ptr<Train>> &trains) {
-    auto tIdx = selectTrainIndex(trains, "Выберите номер поезда");
-    if (!tIdx) {
+    if (trains.empty()) {
+        cout << "\nСписок поездов пуст.\n";
+        return;
+    }
+    cout << "\nВыберите номер поезда (от 1 до " << trains.size() << "): ";
+    size_t tIdx = 0;
+    if (!(cin >> tIdx) || tIdx < 1 || tIdx > trains.size()) {
+        cout << "Некорректный номер поезда!\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
         return;
     }
 
-    auto &carriages = trains[*tIdx]->getCarriages();
+    auto &carriages = trains[tIdx - 1]->getCarriages();
     if (carriages.empty()) {
         cout << "У выбранного поезда нет вагонов!\n";
         return;
@@ -237,7 +171,8 @@ static void handleEditCarriage(vector<shared_ptr<Train>> &trains) {
     size_t cIdx = 0;
     if (!(cin >> cIdx) || cIdx < 1 || cIdx > carriages.size()) {
         cout << "Некорректный номер вагона!\n";
-        clearInputStream();
+        cin.clear();
+        cin.ignore(10000, '\n');
         return;
     }
 
@@ -256,8 +191,12 @@ static void handleAddCarriage(vector<shared_ptr<Train>> &trains) {
         cout << i + 1 << ". Поезд машиниста " << trains[i]->getDriver() << endl;
     }
 
-    auto trainIndex = selectTrainIndex(trains, "Выберите номер поезда для добавления вагона");
-    if (!trainIndex) {
+    size_t trainIndex = 0;
+    cout << "Выберите номер поезда для добавления вагона: ";
+    if (!(cin >> trainIndex) || trainIndex < 1 || trainIndex > trains.size()) {
+        cout << "\nНекорректный ввод!\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
         return;
     }
 
@@ -270,7 +209,8 @@ static void handleAddCarriage(vector<shared_ptr<Train>> &trains) {
     int choice = 0;
     if (!(cin >> choice)) {
         choice = 1;
-        clearInputStream();
+        cin.clear();
+        cin.ignore(10000, '\n');
     }
 
     shared_ptr<Carriage> newCarriage;
@@ -288,7 +228,7 @@ static void handleAddCarriage(vector<shared_ptr<Train>> &trains) {
         newCarriage = c;
     }
 
-    *trains[*trainIndex] += newCarriage;
+    *trains[trainIndex - 1] += newCarriage;
     cout << "Вагон успешно добавлен в поезд!\n";
 }
 
@@ -300,12 +240,21 @@ static void handleAddTrain(vector<shared_ptr<Train>> &trains) {
 }
 
 static void handleDeleteCarriage(vector<shared_ptr<Train>> &trains) {
-    auto tIdx = selectTrainIndex(trains, "Выберите номер поезда");
-    if (!tIdx) {
+    if (trains.empty()) {
+        cout << "\nСписок поездов пуст.\n";
         return;
     }
 
-    const auto &train = trains[*tIdx];
+    cout << "\nВыберите номер поезда (от 1 до " << trains.size() << "): ";
+    size_t tIdx = 0;
+    if (!(cin >> tIdx) || tIdx < 1 || tIdx > trains.size()) {
+        cout << "Некорректный номер поезда!\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return;
+    }
+
+    const auto &train = trains[tIdx - 1];
     if (train->getCarriages().empty()) {
         cout << "В этом поезде нет вагонов для удаления!\n";
         return;
@@ -315,23 +264,34 @@ static void handleDeleteCarriage(vector<shared_ptr<Train>> &trains) {
     int carNum = 0;
     if (!(cin >> carNum)) {
         cout << "Некорректный ввод!\n";
-        clearInputStream();
+        cin.clear();
+        cin.ignore(10000, '\n');
         return;
     }
 
     int removedCount = *train -= carNum;
+
     if (removedCount > 0) {
         cout << "Вагон №" << carNum << " успешно удален!\n";
     }
 }
 
 static void handleDeleteTrain(vector<shared_ptr<Train>> &trains) {
-    auto idx = selectTrainIndex(trains, "Выберите номер поезда для удаления");
-    if (!idx) {
+    if (trains.empty()) {
+        cout << "\nСписок поездов пуст.\n";
         return;
     }
 
-    trains.erase(trains.begin() + static_cast<ptrdiff_t>(*idx));
+    cout << "\nВыберите номер поезда для удаления (от 1 до " << trains.size() << "): ";
+    size_t idx = 0;
+    if (!(cin >> idx) || idx < 1 || idx > trains.size()) {
+        cout << "Некорректный номер поезда!\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return;
+    }
+
+    trains.erase(trains.begin() + (idx - 1));
     cout << "Поезд успешно удален из системы!\n";
 }
 
@@ -390,21 +350,73 @@ static void handleDemonstrateTemplates(const vector<shared_ptr<Train>> &trains) 
 }
 
 static void handleFindFirstCarriage(const vector<shared_ptr<Train>> &trains) {
-    auto tIdx = selectTrainIndex(trains, "Выберите номер поезда");
-    if (!tIdx) {
+    if (trains.empty()) {
+        cout << "\nСписок поездов пуст.\n";
         return;
     }
 
-    auto predicate = promptSubstringPredicate(true);
-    if (!predicate) {
+    cout << "\nВыберите номер поезда (от 1 до " << trains.size() << "): ";
+    size_t tIdx = 0;
+    if (!(cin >> tIdx) || tIdx < 1 || tIdx > trains.size()) {
+        cout << "Некорректный номер поезда!\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
         return;
     }
 
-    const auto &train = trains[*tIdx];
-    const shared_ptr<Carriage> *found = train->findCarriageIf(*predicate);
-    auto idx = train->findCarriageIndexIf(*predicate);
-    if (idx) {
-        cout << "Индекс в коллекции: " << *idx << endl;
+    cout << "\nПо какому критерию искать ПЕРВЫЙ вагон?\n"
+         << "1. По номеру вагона\n"
+         << "2. По типу вагона (подстрока)\n"
+         << "3. По категории комфорта (подстрока)\n"
+         << "Ваш выбор: ";
+
+    int criterion = 0;
+    if (!(cin >> criterion)) {
+        cout << "Некорректный ввод!\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return;
+    }
+
+    const auto &train = trains[tIdx - 1];
+    const shared_ptr<Carriage> *found = nullptr;
+
+    if (criterion == 1) {
+        int num = 0;
+        cout << "Введите номер вагона: ";
+        if (!(cin >> num)) {
+            cout << "Некорректный ввод!\n";
+            cin.clear();
+            cin.ignore(10000, '\n');
+            return;
+        }
+        found = train->findCarriageIf(
+            [num](const shared_ptr<Carriage> &c) { return c && c->getNumber() == num; });
+        auto idx = train->findCarriageIndexIf(
+            [num](const shared_ptr<Carriage> &c) { return c && c->getNumber() == num; });
+        if (idx) {
+            cout << "Индекс в коллекции: " << *idx << endl;
+        }
+
+    } else if (criterion == 2) {
+        string sub;
+        cout << "Введите подстроку типа: ";
+        cin >> sub;
+        found = train->findCarriageIf([sub](const shared_ptr<Carriage> &c) {
+            return c && c->getType().find(sub) != string::npos;
+        });
+
+    } else if (criterion == 3) {
+        string sub;
+        cout << "Введите подстроку категории: ";
+        cin >> sub;
+        found = train->findCarriageIf([sub](const shared_ptr<Carriage> &c) {
+            return c && c->getComfortCategory().find(sub) != string::npos;
+        });
+
+    } else {
+        cout << "Неизвестный критерий.\n";
+        return;
     }
 
     if (found) {
@@ -415,18 +427,56 @@ static void handleFindFirstCarriage(const vector<shared_ptr<Train>> &trains) {
 }
 
 static void handleFindAllCarriages(const vector<shared_ptr<Train>> &trains) {
-    auto tIdx = selectTrainIndex(trains, "Выберите номер поезда");
-    if (!tIdx) {
+    if (trains.empty()) {
+        cout << "\nСписок поездов пуст.\n";
         return;
     }
 
-    auto predicate = promptSubstringPredicate(false);
-    if (!predicate) {
+    cout << "\nВыберите номер поезда (от 1 до " << trains.size() << "): ";
+    size_t tIdx = 0;
+    if (!(cin >> tIdx) || tIdx < 1 || tIdx > trains.size()) {
+        cout << "Некорректный номер поезда!\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
         return;
     }
 
-    const auto &train = trains[*tIdx];
-    Collection<shared_ptr<Carriage>> result = filter(train->getCarriages(), *predicate);
+    cout << "\nПо какому критерию искать ВСЕ вагоны?\n"
+         << "1. По типу вагона (подстрока)\n"
+         << "2. По категории комфорта (подстрока)\n"
+         << "Ваш выбор: ";
+
+    int criterion = 0;
+    if (!(cin >> criterion)) {
+        cout << "Некорректный ввод!\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return;
+    }
+
+    const auto &train = trains[tIdx - 1];
+    Collection<shared_ptr<Carriage>> result;
+
+    if (criterion == 1) {
+        string sub;
+        cout << "Введите подстроку типа: ";
+        cin >> sub;
+        result = filter(train->getCarriages(), [sub](const shared_ptr<Carriage> &c) {
+            return c && c->getType().find(sub) != string::npos;
+        });
+
+    } else if (criterion == 2) {
+        string sub;
+        cout << "Введите подстроку категории: ";
+        cin >> sub;
+        result = filter(train->getCarriages(), [sub](const shared_ptr<Carriage> &c) {
+            return c && c->getComfortCategory().find(sub) != string::npos;
+        });
+
+    } else {
+        cout << "Неизвестный критерий.\n";
+        return;
+    }
 
     if (result.empty()) {
         cout << "\nВагоны, удовлетворяющие условию, не найдены.\n";
@@ -456,6 +506,141 @@ static void handleCreateTestSystem(vector<shared_ptr<Train>> &trains) {
     cout << "Тестовая система успешно создана!\n";
 }
 
+static void handleGroupTrainsByType(const vector<shared_ptr<Train>> &trains) {
+    if (trains.empty()) {
+        cout << "\nСписок поездов пуст.\n";
+        return;
+    }
+
+    map<string, vector<string>> groups;
+    for (const auto &train : trains) {
+        set<string> typesInTrain;
+        for (const auto &c : train->getCarriages()) {
+            typesInTrain.insert(c->getType());
+        }
+        for (const auto &type : typesInTrain) {
+            groups[type].push_back(train->getDriver());
+        }
+    }
+
+    cout << "\nГруппировка поездов по типам вагонов:\n";
+    for (const auto &[type, drivers] : groups) {
+        cout << "Тип [" << type << "] есть в поездах машинистов: ";
+        for (size_t i = 0; i < drivers.size(); ++i) {
+            cout << drivers[i] << (i + 1 < drivers.size() ? ", " : "");
+        }
+        cout << "\n";
+    }
+}
+
+static void handleTopNTrains(const vector<shared_ptr<Train>> &trains) {
+    if (trains.empty()) {
+        cout << "\nСписок поездов пуст.\n";
+        return;
+    }
+
+    int n = 0;
+    cout << "Введите N: ";
+    cin >> n;
+
+    vector<shared_ptr<Train>> sorted = trains;
+    sort(sorted.begin(), sorted.end(), [](const shared_ptr<Train> &a, const shared_ptr<Train> &b) {
+        int seatsA = 0;
+        int seatsB = 0;
+        for (const auto &c : a->getCarriages())
+            seatsA += c->calculateTotalSeats();
+        for (const auto &c : b->getCarriages())
+            seatsB += c->calculateTotalSeats();
+        return seatsA > seatsB;
+    });
+
+    cout << "\nТоп-" << min(n, (int)sorted.size()) << " поездов по общей вместимости:\n";
+    for (int i = 0; i < n && i < sorted.size(); ++i) {
+        int totalSeats = 0;
+        for (const auto &c : sorted[i]->getCarriages())
+            totalSeats += c->calculateTotalSeats();
+        cout << i + 1 << ". " << sorted[i]->getDriver() << " — " << totalSeats << " мест\n";
+    }
+}
+
+static void handleCountTrainsWithType(const vector<shared_ptr<Train>> &trains) {
+    if (trains.empty()) {
+        cout << "\nСписок поездов пуст.\n";
+        return;
+    }
+
+    string sub;
+    cout << "Введите тип вагона (подстроку): ";
+    cin >> sub;
+
+    int count = count_if(trains.begin(), trains.end(), [&sub](const shared_ptr<Train> &t) {
+        return t->findCarriageIf([&sub](const shared_ptr<Carriage> &c) {
+            return c && c->getType().find(sub) != string::npos;
+        }) != nullptr;
+    });
+
+    cout << "Количество поездов с вагоном типа \"" << sub << "\": " << count << "\n";
+}
+
+static void handleMinMaxSeats(const vector<shared_ptr<Train>> &trains) {
+    if (trains.empty()) {
+        cout << "\nСписок поездов пуст.\n";
+        return;
+    }
+
+    auto getTotalSeats = [](const shared_ptr<Train> &t) {
+        int total = 0;
+        for (const auto &c : t->getCarriages())
+            total += c->calculateTotalSeats();
+        return total;
+    };
+
+    auto minIt = min_element(trains.begin(), trains.end(),
+                             [&](const shared_ptr<Train> &a, const shared_ptr<Train> &b) {
+                                 return getTotalSeats(a) < getTotalSeats(b);
+                             });
+
+    auto maxIt = max_element(trains.begin(), trains.end(),
+                             [&](const shared_ptr<Train> &a, const shared_ptr<Train> &b) {
+                                 return getTotalSeats(a) < getTotalSeats(b);
+                             });
+
+    cout << "Минимум мест: " << getTotalSeats(*minIt) << " (машинист " << (*minIt)->getDriver()
+         << ")\n";
+    cout << "Максимум мест: " << getTotalSeats(*maxIt) << " (машинист " << (*maxIt)->getDriver()
+         << ")\n";
+}
+
+static void handleFindUniqueCarriageTypes(const vector<shared_ptr<Train>> &trains) {
+    set<string> uniqueTypes;
+    for (const auto &t : trains) {
+        for (const auto &c : t->getCarriages()) {
+            uniqueTypes.insert(c->getType());
+        }
+    }
+
+    cout << "\nУникальные типы вагонов в системе:\n";
+    for (const auto &type : uniqueTypes) {
+        cout << " - " << type << "\n";
+    }
+}
+
+static void handleAverageCapacity(const vector<shared_ptr<Train>> &trains) {
+    if (trains.empty()) {
+        cout << "\nСписок поездов пуст.\n";
+        return;
+    }
+
+    int totalSeats = 0;
+    for_each(trains.begin(), trains.end(), [&totalSeats](const shared_ptr<Train> &t) {
+        for (const auto &c : t->getCarriages())
+            totalSeats += c->calculateTotalSeats();
+    });
+
+    double avg = static_cast<double>(totalSeats) / trains.size();
+    cout << "Средняя вместимость поезда: " << avg << " мест\n";
+}
+
 int main() {
     SetConsoleCP(65001);
     SetConsoleOutputCP(65001);
@@ -467,7 +652,8 @@ int main() {
         printMenu();
         if (!(cin >> choice)) {
             cout << "\nОшибка! Введите целое число.\n";
-            clearInputStream();
+            cin.clear();
+            cin.ignore(10000, '\n');
             choice = -1;
             continue;
         }
@@ -503,37 +689,22 @@ int main() {
                 handlePrintAll(trains);
                 break;
             case 7:
-                handlePrintCarriages(trains);
+                handleGroupTrainsByType(trains);
                 break;
             case 8:
-                handleEditTrain(trains);
+                handleTopNTrains(trains);
                 break;
             case 9:
-                handleEditCarriage(trains);
+                handleCountTrainsWithType(trains);
                 break;
             case 10:
-                handleAddCarriage(trains);
+                handleMinMaxSeats(trains);
                 break;
             case 11:
-                handleAddTrain(trains);
+                handleFindUniqueCarriageTypes(trains);
                 break;
             case 12:
-                handleDeleteCarriage(trains);
-                break;
-            case 13:
-                handleDeleteTrain(trains);
-                break;
-            case 14:
-                handleCompareTrains(trains);
-                break;
-            case 15:
-                handleDemonstrateTemplates(trains);
-                break;
-            case 16:
-                handleFindFirstCarriage(trains);
-                break;
-            case 17:
-                handleFindAllCarriages(trains);
+                handleAverageCapacity(trains);
                 break;
             case 0:
                 FileManager::logEvent("Завершение работы программы");
@@ -544,21 +715,29 @@ int main() {
                 break;
             }
         } catch (const FileOperationException &e) {
-            logAndPrintError("Ошибка файла", e);
+            FileManager::logEvent("Ошибка: " + string(e.what()));
+            cout << "\n[!] Ошибка файла: " << e.what() << endl;
         } catch (const InvalidDataException &e) {
-            logAndPrintError("Ошибка данных", e);
+            FileManager::logEvent("Ошибка: " + string(e.what()));
+            cout << "\n[!] Ошибка данных: " << e.what() << endl;
         } catch (const ObjectNotFoundException &e) {
-            logAndPrintError("Объект не найден", e);
+            FileManager::logEvent("Ошибка: " + string(e.what()));
+            cout << "\n[!] Объект не найден: " << e.what() << endl;
         } catch (const DuplicateIdException &e) {
-            logAndPrintError("Дубликат идентификатора", e);
+            FileManager::logEvent("Ошибка: " + string(e.what()));
+            cout << "\n[!] Дубликат идентификатора: " << e.what() << endl;
         } catch (const LimitExceededException &e) {
-            logAndPrintError("Нарушение ограничения", e);
+            FileManager::logEvent("Ошибка: " + string(e.what()));
+            cout << "\n[!] Нарушение ограничения: " << e.what() << endl;
         } catch (const InvalidOperationException &e) {
-            logAndPrintError("Недопустимая операция", e);
+            FileManager::logEvent("Ошибка: " + string(e.what()));
+            cout << "\n[!] Недопустимая операция: " << e.what() << endl;
         } catch (const IndexOutOfRangeException &e) {
-            logAndPrintError("Выход за пределы", e);
+            FileManager::logEvent("Ошибка: " + string(e.what()));
+            cout << "\n[!] Выход за пределы: " << e.what() << endl;
         } catch (const std::exception &e) {
-            logAndPrintError("Непредвиденная ошибка", e);
+            FileManager::logEvent("Критическая ошибка: " + string(e.what()));
+            cout << "\n[!] Непредвиденная ошибка: " << e.what() << endl;
         }
     } while (choice != 0);
 
