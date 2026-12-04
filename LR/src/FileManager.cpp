@@ -58,6 +58,54 @@ void FileManager::saveToFile(const vector<shared_ptr<Train>> &trains) {
     cout << "Данные успешно сохранены в " << DATA_FILE << endl;
 }
 
+shared_ptr<Carriage> FileManager::loadCarriage(ifstream &file) {
+    string type;
+    int number = 0;
+    file >> type >> number;
+
+    if (type == "Compartment") {
+        int lo = 0;
+        int up = 0;
+        file >> lo >> up;
+        return make_shared<CompartmentCarriage>(number, lo, up);
+    } else if (type == "Platskart") {
+        int lo = 0;
+        int up = 0;
+        int slo = 0;
+        int sup = 0;
+        file >> lo >> up >> slo >> sup;
+        return make_shared<PlatskartCarriage>(number, lo, up, slo, sup);
+    } else if (type == "Seating") {
+        int r = 0;
+        int s = 0;
+        file >> r >> s;
+        return make_shared<SeatingCarriage>(number, r, s);
+    }
+
+    throw FileOperationException("Неизвестный тип вагона в файле: " + type);
+}
+
+shared_ptr<Train> FileManager::loadTrain(ifstream &file) {
+    string driver;
+    int maxC = 0;
+    int carCount = 0;
+
+    getline(file, driver);
+    if (!(file >> maxC) || !(file >> carCount)) {
+        throw FileOperationException("Ошибка чтения данных поезда!");
+    }
+    file.ignore();
+
+    auto train = make_shared<Train>(driver, maxC);
+
+    for (int j = 0; j < carCount; ++j) {
+        auto car = loadCarriage(file);
+        *train += car;
+        file.ignore();
+    }
+    return train;
+}
+
 void FileManager::loadFromFile(vector<shared_ptr<Train>> &trains) {
     ifstream file(DATA_FILE);
     if (!file.is_open()) {
@@ -66,55 +114,13 @@ void FileManager::loadFromFile(vector<shared_ptr<Train>> &trains) {
 
     vector<shared_ptr<Train>> loadedTrains;
     size_t trainCount = 0;
-    if (!(file >> trainCount))
+    if (!(file >> trainCount)) {
         throw FileOperationException("Ошибка чтения количества поездов!");
-
+    }
     file.ignore();
 
     for (size_t i = 0; i < trainCount; ++i) {
-        string driver;
-        int maxC = 0;
-        int carCount = 0;
-
-        getline(file, driver);
-        if (!(file >> maxC) || !(file >> carCount)) {
-            throw FileOperationException("Ошибка чтения данных поезда!");
-        }
-        file.ignore();
-
-        auto train = make_shared<Train>(driver, maxC);
-
-        for (int j = 0; j < carCount; ++j) {
-            string type;
-            int number;
-            file >> type >> number;
-            shared_ptr<Carriage> car;
-
-            if (type == "Compartment") {
-                int lo = 0;
-                int up = 0;
-                file >> lo >> up;
-                car = make_shared<CompartmentCarriage>(number, lo, up);
-            } else if (type == "Platskart") {
-                int lo = 0;
-                int up = 0;
-                int slo = 0;
-                int sup = 0;
-                file >> lo >> up >> slo >> sup;
-                car = make_shared<PlatskartCarriage>(number, lo, up, slo, sup);
-            } else if (type == "Seating") {
-                int r = 0;
-                int s = 0;
-                file >> r >> s;
-                car = make_shared<SeatingCarriage>(number, r, s);
-            } else {
-                throw FileOperationException("Неизвестный тип вагона в файле: " + type);
-            }
-
-            *train += car;
-            file.ignore();
-        }
-        loadedTrains.push_back(train);
+        loadedTrains.push_back(loadTrain(file));
     }
 
     trains = loadedTrains;
